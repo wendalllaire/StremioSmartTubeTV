@@ -58,13 +58,6 @@ jobs:
           if activity is None:
               raise SystemExit("MainActivity is missing from AndroidManifest.xml")
 
-          required_hosts = {
-              "youtube.com",
-              "www.youtube.com",
-              "m.youtube.com",
-              "youtu.be",
-              "www.youtu.be",
-          }
           found = False
           for intent_filter in activity.findall("intent-filter"):
               actions = {
@@ -77,25 +70,25 @@ jobs:
               }
               data_nodes = intent_filter.findall("data")
               schemes = {node.get(ANDROID + "scheme") for node in data_nodes}
-              hosts = {node.get(ANDROID + "host") for node in data_nodes}
               mime_types = {node.get(ANDROID + "mimeType") for node in data_nodes}
+              hosts = {node.get(ANDROID + "host") for node in data_nodes if node.get(ANDROID + "host")}
 
               if (
                   "android.intent.action.VIEW" in actions
                   and "android.intent.category.DEFAULT" in categories
                   and "https" in schemes
                   and "video/*" in mime_types
-                  and required_hosts.issubset(hosts)
+                  and not hosts
               ):
                   found = True
                   break
 
           if not found:
               raise SystemExit(
-                  "Missing Stremio ACTION_VIEW filter: DEFAULT + https + "
-                  "video/* (matches video/any) + all supported YouTube hosts"
+                  "Missing generic Stremio ACTION_VIEW filter: DEFAULT + https + "
+                  "video/* (matches video/any), without a host restriction"
               )
-          print("Stremio external-player intent contract verified.")
+          print("Generic Stremio external-player intent contract verified.")
           PY
 
       - name: Run unit tests
