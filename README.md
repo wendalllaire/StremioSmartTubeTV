@@ -9,6 +9,7 @@
 Aplicação complementar para Android TV / TV Box que recebe um link público do YouTube enviado por um leitor externo e abre o vídeo na aplicação oficial SmartTube.
 
 - Regista-se como destino Android para links YouTube através de `ACTION_VIEW`.
+- Regista também o tipo MIME `video/*` usado pelo Stremio Android no intent externo (`video/any`), com esquema HTTPS e hosts YouTube permitidos.
 - Aceita URLs de vídeos normais, Shorts, diretos curtos `youtu.be`, embeds, lives, pesquisas e o esquema `vnd.youtube://`.
 - Valida o host, caminho e ID do vídeo antes de encaminhar. Não aceita URLs arbitrárias.
 - Suporta SmartTube Beta (`org.smarttube.beta`) e Stable (`org.smarttube.stable`), com preferência configurável e fallback para a outra variante.
@@ -20,9 +21,10 @@ Aplicação complementar para Android TV / TV Box que recebe um link público do
 `Stremio → leitor externo → Stremio SmartTube TV → SmartTube oficial`
 
 1. Stremio tem de estar configurado para utilizar um leitor externo.
-2. O leitor externo tem de enviar o endereço original do YouTube por um intent Android `ACTION_VIEW`.
-3. O Android encaminha o URL para esta aplicação.
-4. Esta aplicação valida o URL e tenta abrir o SmartTube preferido, com fallback para a outra variante instalada.
+2. O leitor externo tem de enviar o endereço original do YouTube por um intent Android `ACTION_VIEW`, com o esquema HTTPS e MIME `video/any`.
+3. O filtro Android da aplicação declara `video/*`, que corresponde a `video/any`, e limita os hosts aos domínios públicos do YouTube aceites pelo encaminhador.
+4. O Android encaminha o URL para esta aplicação.
+5. Esta aplicação valida o URL e tenta abrir o SmartTube preferido, com fallback para a outra variante instalada.
 
 ### Limite essencial: URL externo vs. ytId
 
@@ -50,6 +52,7 @@ O APK fica em `app/build/outputs/apk/debug/app-debug.apk`.
 O workflow `.github/workflows/android.yml`:
 - usa JDK 17 e Gradle 8.9;
 - instala Android SDK Platform 35 e Build Tools 35.0.0;
+- verifica automaticamente o contrato `ACTION_VIEW + DEFAULT + https + video/*` e a lista de hosts YouTube exigida pelo Stremio;
 - executa os testes unitários de encaminhamento;
 - compila o APK debug;
 - publica o APK como artifact durante 14 dias.
@@ -58,7 +61,7 @@ A CI não instala SmartTube nem executa o Stremio. Por isso, não pode provar so
 
 ## Protocolo de validação num dispositivo físico
 
-1. Instale o APK `StremioSmartTubeTV-debug` produzido pela CI.
+1. Instale o APK `StremioSmartTubeTV-debug` produzido pela CI, por cima da versão anterior.
 2. Instale SmartTube Stable ou Beta a partir do projeto oficial.
 3. Abra esta aplicação uma vez e escolha qual variante SmartTube deve ser preferida.
 4. No Stremio Android TV, active **Settings → Playback → External Player** (a designação pode variar conforme a versão).
