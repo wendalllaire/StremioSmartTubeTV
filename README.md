@@ -1,31 +1,42 @@
 # StremioSmartTubeTV
 
-> **Projeto 1 de 2: integração Android com o SmartTube oficial.**
+> **Projeto externo: aplicação Android que encaminha links YouTube do Stremio para o SmartTube oficial.**
 >
-> Este repositório é exclusivamente da aplicação Android que recebe links YouTube enviados pelo Stremio e encaminha a reprodução para o SmartTube original. **Não é o add-on independente que recria a experiência SmartTube dentro do Stremio.**
+> Este repositório não contém o add-on independente que recria a experiência SmartTube dentro do Stremio. Esse segundo projeto está em [wendalllaire/StremioSmartTubeAddon](https://github.com/wendalllaire/StremioSmartTubeAddon).
 
-## Objetivo deste repositório
+## Objetivo
 
-Aplicação complementar para Android TV / TV Box que aproveita o reprodutor original do SmartTube.
+Aplicação complementar para Android TV / TV Box que recebe um link público do YouTube enviado por um leitor externo e abre o vídeo na aplicação oficial SmartTube.
 
-- Regista-se como destino Android para links YouTube (`ACTION_VIEW`).
-- Aceita vídeos normais, Shorts, links `youtu.be`, pesquisas e `vnd.youtube://`.
-- Valida hosts e IDs. Não aceita URLs arbitrárias.
-- Suporta SmartTube Beta (`org.smarttube.beta`) e Stable (`org.smarttube.stable`), com preferência configurável e fallback automático.
-- Não extrai, descarrega, reempacota nem redistribui conteúdo ou APKs SmartTube.
+- Regista-se como destino Android para links YouTube através de `ACTION_VIEW`.
+- Aceita URLs de vídeos normais, Shorts, diretos curtos `youtu.be`, embeds, lives, pesquisas e o esquema `vnd.youtube://`.
+- Valida o host, caminho e ID do vídeo antes de encaminhar. Não aceita URLs arbitrárias.
+- Suporta SmartTube Beta (`org.smarttube.beta`) e Stable (`org.smarttube.stable`), com preferência configurável e fallback para a outra variante.
+- Não extrai URLs privados de reprodução, descarrega, reempacota nem redistribui conteúdo ou APKs SmartTube.
 - Não requer permissões de Internet, armazenamento, microfone ou acessibilidade.
 
-## Limitação funcional
+## Como a cadeia de reprodução funciona
 
-O Stremio precisa estar configurado para usar um leitor externo. A compatibilidade depende de o Stremio enviar o URL original do YouTube ao leitor externo. Streams `ytId` tratados pelo leitor interno podem não passar por esta aplicação. Esta versão é um encaminhador de links, não um add-on que obtém URLs privados de reprodução nem uma recriação da interface SmartTube.
+`Stremio → leitor externo → Stremio SmartTube TV → SmartTube oficial`
+
+1. Stremio tem de estar configurado para utilizar um leitor externo.
+2. O leitor externo tem de enviar o endereço original do YouTube por um intent Android `ACTION_VIEW`.
+3. O Android encaminha o URL para esta aplicação.
+4. Esta aplicação valida o URL e tenta abrir o SmartTube preferido, com fallback para a outra variante instalada.
+
+### Limite essencial: URL externo vs. ytId
+
+Um stream Stremio com `ytId` é reproduzido pelo leitor YouTube integrado do Stremio. Não é um URL externo e, por isso, não é encaminhado automaticamente para esta aplicação. Para esta ponte funcionar, o stream tem de chegar como um URL YouTube (por exemplo, `https://www.youtube.com/watch?v=VIDEO_ID`) e o cliente Stremio tem de o entregar ao leitor externo.
+
+Assim, a compatibilidade não pode ser garantida apenas pela instalação da aplicação. Tem de ser confirmada com a versão concreta do Stremio, o add-on/origem do stream e o dispositivo Android.
 
 ## SmartTube oficial
 
-Instale Stable ou Beta apenas através dos canais do projeto oficial: https://github.com/yuliskov/SmartTube . Evite APKs de terceiros.
+Instale Stable ou Beta apenas através dos canais do projeto oficial: https://github.com/yuliskov/SmartTube. O projeto confirma os pacotes `org.smarttube.beta` e `org.smarttube.stable` e recebe intents Android de URLs YouTube.
 
-## Build e testes
+## Build local
 
-Requer JDK 17, Android SDK Platform 35 e Gradle 8.9. Execute:
+Requer JDK 17, Android SDK Platform 35, Build Tools 35.0.0 e Gradle 8.9.
 
 ```bash
 gradle testDebugUnitTest
@@ -36,17 +47,43 @@ O APK fica em `app/build/outputs/apk/debug/app-debug.apk`.
 
 ## CI
 
-O workflow `.github/workflows/android.yml` executa testes unitários, build debug e publica o APK como artifact.
+O workflow `.github/workflows/android.yml`:
+- usa JDK 17 e Gradle 8.9;
+- instala Android SDK Platform 35 e Build Tools 35.0.0;
+- executa os testes unitários de encaminhamento;
+- compila o APK debug;
+- publica o APK como artifact durante 14 dias.
+
+A CI não instala SmartTube nem executa o Stremio. Por isso, não pode provar sozinha a reprodução externa real.
+
+## Protocolo de validação num dispositivo físico
+
+1. Instale o APK `StremioSmartTubeTV-debug` produzido pela CI.
+2. Instale SmartTube Stable ou Beta a partir do projeto oficial.
+3. Abra esta aplicação uma vez e escolha qual variante SmartTube deve ser preferida.
+4. No Stremio Android TV, active **Settings → Playback → External Player** (a designação pode variar conforme a versão).
+5. Escolha um stream cujo endereço entregue ao leitor externo seja um URL YouTube normal, não um stream `ytId`.
+6. Quando o Android apresentar a escolha da aplicação, selecione **Stremio SmartTube TV**.
+7. Confirme se o vídeo abre no SmartTube preferido. Repita com a variante preferida ausente para testar o fallback.
+
+### Teste isolado da ponte
+
+Também pode validar a aplicação sem depender do Stremio, abrindo um URL YouTube num navegador e escolhendo esta aplicação como destino:
+
+```text
+https://www.youtube.com/watch?v=aqz-KE-bpKQ
+```
+
+Este teste valida Android `ACTION_VIEW → Stremio SmartTube TV → SmartTube`, mas não prova que Stremio envia o URL nesse formato.
 
 ## Separação obrigatória dos projetos
 
-O projeto complementar, que pretende **recriar a experiência SmartTube dentro do Stremio como add-on independente**, deve viver num repositório GitHub separado, proposto como:
+- **Este repositório:** `wendalllaire/StremioSmartTubeTV`, aplicação Android encaminhadora e APK.
+- **Outro projeto:** `wendalllaire/StremioSmartTubeAddon`, add-on independente Stremio.
 
-**`wendalllaire/StremioSmartTubeAddon`**
+Não colocar neste repositório o serviço Node.js, manifesto, catálogos ou workflows do add-on. Não colocar no outro repositório código Android, intents, Manifest Android ou APKs.
 
-Não colocar nesse repositório ficheiros, workflows, issues, branches, commits ou APKs do add-on independente. Da mesma forma, o repositório do add-on não deve receber código Android encaminhador, integração `ACTION_VIEW` ou alterações destinadas a abrir a aplicação SmartTube oficial.
-
-Ver [PROJECTS.md](PROJECTS.md) para a matriz de separação e regras de trabalho.
+Ver [PROJECTS.md](PROJECTS.md) para a matriz de separação.
 
 ## Licença
 
