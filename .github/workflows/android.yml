@@ -46,6 +46,58 @@ jobs:
           gradle --version
           sdkmanager --list_installed | grep -E 'platforms;android-35|build-tools;35.0.0|platform-tools'
 
+      - name: Verify Stremio external-player intent contract
+        run: |
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          ANDROID = "{http://schemas.android.com/apk/res/android}"
+          manifest = ET.parse(Path("app/src/main/AndroidManifest.xml")).getroot()
+          activity = manifest.find("./application/activity")
+          if activity is None:
+              raise SystemExit("MainActivity is missing from AndroidManifest.xml")
+
+          required_hosts = {
+              "youtube.com",
+              "www.youtube.com",
+              "m.youtube.com",
+              "youtu.be",
+              "www.youtu.be",
+          }
+          found = False
+          for intent_filter in activity.findall("intent-filter"):
+              actions = {
+                  node.get(ANDROID + "name")
+                  for node in intent_filter.findall("action")
+              }
+              categories = {
+                  node.get(ANDROID + "name")
+                  for node in intent_filter.findall("category")
+              }
+              data_nodes = intent_filter.findall("data")
+              schemes = {node.get(ANDROID + "scheme") for node in data_nodes}
+              hosts = {node.get(ANDROID + "host") for node in data_nodes}
+              mime_types = {node.get(ANDROID + "mimeType") for node in data_nodes}
+
+              if (
+                  "android.intent.action.VIEW" in actions
+                  and "android.intent.category.DEFAULT" in categories
+                  and "https" in schemes
+                  and "video/*" in mime_types
+                  and required_hosts.issubset(hosts)
+              ):
+                  found = True
+                  break
+
+          if not found:
+              raise SystemExit(
+                  "Missing Stremio ACTION_VIEW filter: DEFAULT + https + "
+                  "video/* (matches video/any) + all supported YouTube hosts"
+              )
+          print("Stremio external-player intent contract verified.")
+          PY
+
       - name: Run unit tests
         run: gradle --no-daemon --stacktrace testDebugUnitTest
 
