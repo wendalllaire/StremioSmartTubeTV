@@ -30,7 +30,6 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-
                 <data android:scheme="http" />
                 <data android:scheme="https" />
                 <data android:host="youtube.com" />
@@ -42,23 +41,18 @@
             </intent-filter>
 
             <!--
-                Stremio's Android external-player chooser sends ACTION_VIEW with
-                type=video/any and scheme=https. video/* matches video/any.
-                Keep the host allowlist aligned with UriRouter's public YouTube URLs.
+                Stremio Android creates an intent:// link from the selected stream URL
+                with type=video/any and scheme=https. Register for any HTTPS video URL,
+                not only youtube.com, because stream hosts vary by provider. MainActivity
+                still accepts and forwards only URLs validated by UriRouter.
             -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-
                 <data
                     android:scheme="https"
-                    android:host="youtube.com"
                     android:mimeType="video/*" />
-                <data android:host="www.youtube.com" />
-                <data android:host="m.youtube.com" />
-                <data android:host="youtu.be" />
-                <data android:host="www.youtu.be" />
             </intent-filter>
 
             <!-- YouTube's custom URI scheme is intentionally isolated. -->
@@ -66,7 +60,6 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-
                 <data android:scheme="vnd.youtube" />
             </intent-filter>
         </activity>
