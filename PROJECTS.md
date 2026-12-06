@@ -1,6 +1,6 @@
 # Mapa dos projetos Stremio + SmartTube
 
-Este documento é a referência de separação dos dois projetos independentes. Consultar antes de abrir issues, criar branches, editar código, configurar CI ou gerar APKs.
+Este documento é a referência de separação dos dois projetos independentes. Consultar antes de abrir issues, criar branches, editar código, configurar CI ou gerar artefactos.
 
 ## Projeto A: StremioSmartTubeTV
 
@@ -13,21 +13,21 @@ Este documento é a referência de separação dos dois projetos independentes. 
 
 ## Projeto B: StremioSmartTubeAddon
 
-- **Repositório separado proposto:** https://github.com/wendalllaire/StremioSmartTubeAddon
+- **Repositório:** https://github.com/wendalllaire/StremioSmartTubeAddon
 - **Tipo:** add-on independente do Stremio.
 - **Objetivo:** recriar a experiência SmartTube dentro do Stremio, através de um add-on próprio, sem depender da aplicação Android encaminhadora do Projeto A.
-- **Reprodução:** experiência integrada no Stremio. Não deve assumir que consegue invocar o player SmartTube oficial.
+- **Reprodução:** experiência integrada no Stremio, dentro dos limites suportados pelo protocolo e pelo cliente. Não deve assumir que consegue invocar o player SmartTube oficial.
 - **Tecnologias/artefactos previstos:** Stremio Addon SDK, catálogo/metadados/recursos suportados pelo protocolo Stremio, serviço do add-on, testes próprios e pipeline próprio.
-- **Palavras-chave:** Stremio Addon SDK, manifest, catalog, meta, stream, Node.js/TypeScript (a confirmar na implementação).
+- **Palavras-chave:** Stremio Addon SDK, manifest, catalog, meta, stream, serviço add-on.
 
-> **Estado da separação:** o Projeto A está neste repositório e foi identificado explicitamente. O Projeto B foi definido e reservado para um repositório distinto, mas esse segundo repositório ainda precisa de ser criado no GitHub.
+> **Estado da separação:** ambos os repositórios existem. O Projeto A permanece neste repositório; o Projeto B está separado em `StremioSmartTubeAddon`. Cada um tem documentação e deverá manter código, branches, issues, workflows, releases e artefactos próprios.
 
 ## Regras anti-mistura
 
 1. Nunca implementar os dois produtos no mesmo repositório.
 2. Nunca criar branches do Projeto B dentro de `StremioSmartTubeTV`.
 3. Nunca adicionar o código Android encaminhador, o seu Manifest, os seus testes ou o seu APK ao repositório do add-on.
-4. Nunca adicionar o serviço/add-on Stremio, o seu catálogo, manifest ou workflows Node ao repositório Android.
+4. Nunca adicionar o serviço/add-on Stremio, o seu catálogo, manifest ou workflows do add-on ao repositório Android.
 5. Cada projeto tem issues, milestones, branches, workflows, releases e artefactos próprios.
 6. Antes de qualquer alteração, confirmar o nome do repositório e ler este mapa. Se a tarefa mencionar "abrir SmartTube oficial", trabalhar no Projeto A. Se mencionar "recriar SmartTube dentro do Stremio" ou "add-on independente", trabalhar exclusivamente no Projeto B.
 7. Não copiar código ou configurações entre projetos sem necessidade técnica demonstrada e documentação explícita.
