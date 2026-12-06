@@ -25,7 +25,7 @@
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
 
-            <!-- Public YouTube page URLs forwarded by an external player. -->
+            <!-- Public YouTube page URLs opened directly from a browser or another app. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -39,6 +39,26 @@
                 <data android:host="youtu.be" />
                 <data android:host="www.youtu.be" />
                 <data android:pathPattern=".*" />
+            </intent-filter>
+
+            <!--
+                Stremio's Android external-player chooser sends ACTION_VIEW with
+                type=video/any and scheme=https. video/* matches video/any.
+                Keep the host allowlist aligned with UriRouter's public YouTube URLs.
+            -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+
+                <data
+                    android:scheme="https"
+                    android:host="youtube.com"
+                    android:mimeType="video/*" />
+                <data android:host="www.youtube.com" />
+                <data android:host="m.youtube.com" />
+                <data android:host="youtu.be" />
+                <data android:host="www.youtu.be" />
             </intent-filter>
 
             <!-- YouTube's custom URI scheme is intentionally isolated. -->
