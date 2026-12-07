@@ -32,6 +32,16 @@ Um stream Stremio com `ytId` é reproduzido pelo leitor YouTube integrado do Str
 
 Assim, a compatibilidade não pode ser garantida apenas pela instalação da aplicação. Tem de ser confirmada com a versão concreta do Stremio, o add-on/origem do stream e o dispositivo Android.
 
+## Diagnóstico: quando a aplicação não aparece no Stremio
+
+A opção **External** ativa o leitor externo; não abre, por si só, a lista de aplicações. O Android mostra os destinos compatíveis quando o Stremio inicia um stream externo através de um intent `ACTION_VIEW` com MIME `video/any`.
+
+- Um stream que contém um URL `https://...` pode ser encaminhado pelo Android para um leitor externo compatível.
+- Um stream Stremio que contém apenas `ytId` é um identificador interno do leitor YouTube integrado. Não é um URL e não chega à aplicação Android como intent externo.
+- Esta bridge não converte `ytId` em URL nem modifica add-ons. Apenas recebe intents externos e aceita URLs públicos do YouTube para os encaminhar ao SmartTube oficial.
+
+Por isso, a validação da bridge deve usar um stream com URL externo. A pesquisa e os catálogos que usam `ytId` não demonstram, por si só, a compatibilidade do leitor externo.
+
 ## SmartTube oficial
 
 Instale Stable ou Beta apenas através dos canais do projeto oficial: https://github.com/yuliskov/SmartTube. O projeto confirma os pacotes `org.smarttube.beta` e `org.smarttube.stable` e recebe intents Android de URLs YouTube.
