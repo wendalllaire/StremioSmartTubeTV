@@ -49,6 +49,10 @@ O APK fica em `app/build/outputs/apk/debug/app-debug.apk`.
 
 ## CI
 
+The Android intent verification uses a real Android Emulator image. It installs the generated APK, asks the Android Package Manager to resolve the same implicit intent used by Stremio Android (`ACTION_VIEW`, HTTPS, `video/any`, DEFAULT and BROWSABLE), checks both a YouTube URL and a generic HTTPS video URL, then launches the YouTube intent and confirms that `MainActivity` is opened.
+
+On Linux runners where KVM is unavailable, the workflow permits Android Emulator's software TCG mode through `ANDROID_I_WANT_MY_TCG=yes`. The debug APK is uploaded before emulator verification so it remains available even if emulator startup fails.
+
 O workflow `.github/workflows/android.yml`:
 - usa JDK 17 e Gradle 8.9;
 - instala Android SDK Platform 35 e Build Tools 35.0.0;
