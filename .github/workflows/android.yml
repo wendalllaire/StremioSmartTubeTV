@@ -110,8 +110,6 @@ jobs:
           disable-animations: true
           disable-linux-hw-accel: true
           emulator-boot-timeout: 1800
-        env:
-          ANDROID_I_WANT_MY_TCG: yes
           script: |
             adb install -r app/build/outputs/apk/debug/app-debug.apk
 
@@ -132,7 +130,8 @@ jobs:
 
             verify_intent "https://www.youtube.com/watch?v=aqz-KE-bpKQ" "YouTube watch URL"
             verify_intent "https://cdn.example.net/video/sample.mp4" "generic HTTPS video URL"
-
+        env:
+          ANDROID_I_WANT_MY_TCG: 'yes'
       - name: Upload debug APK
         uses: actions/upload-artifact@v7
         with:
