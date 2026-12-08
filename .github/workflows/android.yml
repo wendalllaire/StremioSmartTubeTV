@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   test-and-build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
       - name: Checkout
@@ -96,14 +96,6 @@ jobs:
       - name: Verify APK output
         run: test -s app/build/outputs/apk/debug/app-debug.apk
 
-      - name: Upload debug APK
-        uses: actions/upload-artifact@v7
-        with:
-          name: StremioSmartTubeTV-debug
-          path: app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
-          retention-days: 14
-
       - name: Verify Android resolves Stremio external-player intents
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -144,5 +136,13 @@ jobs:
             echo "$launch_output"
             echo "$launch_output" | grep -Eq 'Status: ok'
             echo "$launch_output" | grep -Fq 'tv.stremio.smarttube'
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: StremioSmartTubeTV-debug
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
         env:
           ANDROID_I_WANT_MY_TCG: 'yes'
