@@ -110,9 +110,9 @@ jobs:
             set -eu
             adb install -r app/build/outputs/apk/debug/app-debug.apk
 
-            echo "Downloading official SmartTube Beta 32.93 test APK"
+            echo "Downloading official SmartTube Beta 32.93 x86 test APK"
             curl --fail --location --silent --show-error --retry 3 \
-              "https://github.com/yuliskov/SmartTube/releases/download/32.93/SmartTube_beta_32.93_universal.apk" \
+              "https://github.com/yuliskov/SmartTube/releases/download/32.93/SmartTube_beta_32.93_x86.apk" \
               -o /tmp/smarttube-beta.apk
             adb install -r /tmp/smarttube-beta.apk
             adb shell pm path org.smarttube.beta
