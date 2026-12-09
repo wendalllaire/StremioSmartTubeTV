@@ -99,7 +99,7 @@ jobs:
         env:
           ANDROID_I_WANT_MY_TCG: 'yes'
         with:
-          api-level: 36
+          api-level: 35
           target: android-tv
           arch: x86_64
           profile: tv_1080p
@@ -108,15 +108,32 @@ jobs:
           emulator-boot-timeout: 1800
           script: |
             set -eu
-            adb install -r app/build/outputs/apk/debug/app-debug.apk
+            adb wait-for-device
+            adb shell getprop sys.boot_completed | grep -F "1"
             echo "Checking this is an Android TV emulator with Leanback support"
             adb shell pm list features | grep -F "android.software.leanback"
 
+            echo "Installing the bridge APK without adb streaming"
+            adb push app/build/outputs/apk/debug/app-debug.apk /data/local/tmp/stremio-smarttube-bridge.apk
+            if ! adb shell pm install -r -t /data/local/tmp/stremio-smarttube-bridge.apk; then
+              echo "Bridge installation failed; collecting package manager diagnostics"
+              adb logcat -d -t 1500 | grep -iE "PackageManager|PackageInstaller|INSTALL_FAILED|stremio.smarttube" | tail -n 120 || true
+              exit 1
+            fi
+            adb shell pm list features | grep -F "android.software.leanback"
+
             echo "Downloading official SmartTube Beta 32.93 x86 test APK"
-            curl --fail --location --silent --show-error --retry 3 \
-              "https://github.com/yuliskov/SmartTube/releases/download/32.93/SmartTube_beta_32.93_x86.apk" \
-              -o /tmp/smarttube-beta.apk
-            adb install -r /tmp/smarttube-beta.apk
+            curl --fail --location --retry 3 --retry-all-errors \
+              --output /tmp/smarttube-beta.apk \
+              https://github.com/yuliskov/SmartTube/releases/download/32.93/SmartTube_beta_32.93_x86.apk
+            test -s /tmp/smarttube-beta.apk
+            file /tmp/smarttube-beta.apk
+            adb push /tmp/smarttube-beta.apk /data/local/tmp/smarttube-beta.apk
+            if ! adb shell pm install -r -t /data/local/tmp/smarttube-beta.apk; then
+              echo "SmartTube installation failed; collecting package manager diagnostics"
+              adb logcat -d -t 1500 | grep -iE "PackageManager|PackageInstaller|INSTALL_FAILED|smarttube" | tail -n 120 || true
+              exit 1
+            fi
             adb shell pm path org.smarttube.beta
 
             echo "Verifying Stremio ACTION_VIEW + video/any resolves to the bridge for YouTube"
