@@ -98,6 +98,8 @@ jobs:
 
       - name: Verify Android resolves Stremio external-player intents
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          ANDROID_I_WANT_MY_TCG: 'yes'
         with:
           api-level: 35
           target: google_apis
@@ -107,35 +109,39 @@ jobs:
           disable-linux-hw-accel: true
           emulator-boot-timeout: 1800
           script: |
+            set -eu
             adb install -r app/build/outputs/apk/debug/app-debug.apk
 
-            verify_intent() {
-              local url="$1"
-              local label="$2"
-              echo "Checking Stremio external-player resolution for: $label"
-              local result
-              result="$(adb shell cmd package query-activities --brief --components \
-                -a android.intent.action.VIEW \
-                -d "$url" \
-                -t video/any \
-                -c android.intent.category.DEFAULT \
-                -c android.intent.category.BROWSABLE)"
-              echo "$result"
-              echo "$result" | grep -Fq "tv.stremio.smarttube"
-            }
-
-            verify_intent "https://www.youtube.com/watch?v=aqz-KE-bpKQ" "YouTube watch URL"
-            verify_intent "https://cdn.example.net/video/sample.mp4" "generic HTTPS video URL"
-
-            launch_output="$(adb shell am start -W \
+            echo "Checking Stremio external-player resolution for YouTube URL"
+            adb shell cmd package query-activities --brief --components \
               -a android.intent.action.VIEW \
               -d "https://www.youtube.com/watch?v=aqz-KE-bpKQ" \
               -t video/any \
               -c android.intent.category.DEFAULT \
-              -c android.intent.category.BROWSABLE)"
-            echo "$launch_output"
-            echo "$launch_output" | grep -Eq 'Status: ok'
-            echo "$launch_output" | grep -Fq 'tv.stremio.smarttube'
+              -c android.intent.category.BROWSABLE > /tmp/youtube-intent.txt
+            cat /tmp/youtube-intent.txt
+            grep -Fq "tv.stremio.smarttube" /tmp/youtube-intent.txt
+
+            echo "Checking Stremio external-player resolution for generic HTTPS video URL"
+            adb shell cmd package query-activities --brief --components \
+              -a android.intent.action.VIEW \
+              -d "https://cdn.example.net/video/sample.mp4" \
+              -t video/any \
+              -c android.intent.category.DEFAULT \
+              -c android.intent.category.BROWSABLE > /tmp/generic-video-intent.txt
+            cat /tmp/generic-video-intent.txt
+            grep -Fq "tv.stremio.smarttube" /tmp/generic-video-intent.txt
+
+            echo "Launching bridge Activity with the same intent shape used by Stremio"
+            adb shell am start -W \
+              -a android.intent.action.VIEW \
+              -d "https://www.youtube.com/watch?v=aqz-KE-bpKQ" \
+              -t video/any \
+              -c android.intent.category.DEFAULT \
+              -c android.intent.category.BROWSABLE > /tmp/stremio-launch.txt
+            cat /tmp/stremio-launch.txt
+            grep -Eq 'Status: ok' /tmp/stremio-launch.txt
+            grep -Fq 'tv.stremio.smarttube' /tmp/stremio-launch.txt
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v7
@@ -144,5 +150,3 @@ jobs:
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
-        env:
-          ANDROID_I_WANT_MY_TCG: 'yes'
