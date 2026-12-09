@@ -99,16 +99,18 @@ jobs:
         env:
           ANDROID_I_WANT_MY_TCG: 'yes'
         with:
-          api-level: 35
-          target: google_apis
+          api-level: 36
+          target: android-tv
           arch: x86_64
-          profile: pixel_2
+          profile: tv_1080p
           disable-animations: true
           disable-linux-hw-accel: true
           emulator-boot-timeout: 1800
           script: |
             set -eu
             adb install -r app/build/outputs/apk/debug/app-debug.apk
+            echo "Checking this is an Android TV emulator with Leanback support"
+            adb shell pm list features | grep -F "android.software.leanback"
 
             echo "Downloading official SmartTube Beta 32.93 x86 test APK"
             curl --fail --location --silent --show-error --retry 3 \
