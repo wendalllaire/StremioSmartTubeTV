@@ -42,7 +42,7 @@ jobs:
           gradle --version
           sdkmanager --list_installed | grep -E 'platforms;android-35|build-tools;35.0.0|platform-tools'
 
-      - name: Verify Stremio external-player intent contract
+      - name: Verify Stremio YouTube external-player intent contract
         run: |
           python3 - <<'PY'
           import xml.etree.ElementTree as ET
@@ -54,37 +54,35 @@ jobs:
           if activity is None:
               raise SystemExit("MainActivity is missing from AndroidManifest.xml")
 
+          required_hosts = {
+              "youtube.com", "www.youtube.com", "m.youtube.com",
+              "youtu.be", "www.youtu.be",
+          }
           found = False
-          for intent_filter in activity.findall("intent-filter"):
-              actions = {
-                  node.get(ANDROID + "name")
-                  for node in intent_filter.findall("action")
-              }
-              categories = {
-                  node.get(ANDROID + "name")
-                  for node in intent_filter.findall("category")
-              }
-              data_nodes = intent_filter.findall("data")
-              schemes = {node.get(ANDROID + "scheme") for node in data_nodes}
-              mime_types = {node.get(ANDROID + "mimeType") for node in data_nodes}
-              hosts = {node.get(ANDROID + "host") for node in data_nodes if node.get(ANDROID + "host")}
-
+          for item in activity.findall("intent-filter"):
+              actions = {n.get(ANDROID + "name") for n in item.findall("action")}
+              categories = {n.get(ANDROID + "name") for n in item.findall("category")}
+              data = item.findall("data")
+              schemes = {n.get(ANDROID + "scheme") for n in data}
+              mime_types = {n.get(ANDROID + "mimeType") for n in data}
+              hosts = {n.get(ANDROID + "host") for n in data if n.get(ANDROID + "host")}
               if (
                   "android.intent.action.VIEW" in actions
                   and "android.intent.category.DEFAULT" in categories
+                  and "android.intent.category.BROWSABLE" in categories
                   and "https" in schemes
                   and "video/*" in mime_types
-                  and not hosts
+                  and required_hosts.issubset(hosts)
               ):
                   found = True
                   break
 
           if not found:
               raise SystemExit(
-                  "Missing generic Stremio ACTION_VIEW filter: DEFAULT + https + "
-                  "video/* (matches video/any), without a host restriction"
+                  "Missing YouTube-only ACTION_VIEW filter for HTTPS + video/* "
+                  "and all supported YouTube hosts"
               )
-          print("Generic Stremio external-player intent contract verified.")
+          print("Stremio YouTube external-player intent contract verified.")
           PY
 
       - name: Run unit tests
@@ -96,7 +94,7 @@ jobs:
       - name: Verify APK output
         run: test -s app/build/outputs/apk/debug/app-debug.apk
 
-      - name: Verify Android resolves Stremio external-player intents
+      - name: Verify bridge opens official SmartTube from Stremio intent
         uses: reactivecircus/android-emulator-runner@v2
         env:
           ANDROID_I_WANT_MY_TCG: 'yes'
@@ -112,7 +110,14 @@ jobs:
             set -eu
             adb install -r app/build/outputs/apk/debug/app-debug.apk
 
-            echo "Checking Stremio external-player resolution for YouTube URL"
+            echo "Downloading official SmartTube Beta 32.93 test APK"
+            curl --fail --location --silent --show-error --retry 3 \
+              "https://github.com/yuliskov/SmartTube/releases/download/32.93/SmartTube_beta_32.93_universal.apk" \
+              -o /tmp/smarttube-beta.apk
+            adb install -r /tmp/smarttube-beta.apk
+            adb shell pm path org.smarttube.beta
+
+            echo "Verifying Stremio ACTION_VIEW + video/any resolves to the bridge for YouTube"
             adb shell cmd package query-activities --brief --components \
               -a android.intent.action.VIEW \
               -d "https://www.youtube.com/watch?v=aqz-KE-bpKQ" \
@@ -122,17 +127,20 @@ jobs:
             cat /tmp/youtube-intent.txt
             grep -Fq "tv.stremio.smarttube" /tmp/youtube-intent.txt
 
-            echo "Checking Stremio external-player resolution for generic HTTPS video URL"
+            echo "Verifying the bridge does not claim generic CDN video streams"
             adb shell cmd package query-activities --brief --components \
               -a android.intent.action.VIEW \
               -d "https://cdn.example.net/video/sample.mp4" \
               -t video/any \
               -c android.intent.category.DEFAULT \
-              -c android.intent.category.BROWSABLE > /tmp/generic-video-intent.txt
+              -c android.intent.category.BROWSABLE > /tmp/generic-video-intent.txt || true
             cat /tmp/generic-video-intent.txt
-            grep -Fq "tv.stremio.smarttube" /tmp/generic-video-intent.txt
+            if grep -Fq "tv.stremio.smarttube" /tmp/generic-video-intent.txt; then
+              echo "The YouTube-only bridge incorrectly claimed a generic CDN stream."
+              exit 1
+            fi
 
-            echo "Launching bridge Activity with the same intent shape used by Stremio"
+            echo "Launching the bridge with the exact ACTION_VIEW shape emitted by Stremio"
             adb shell am start -W \
               -a android.intent.action.VIEW \
               -d "https://www.youtube.com/watch?v=aqz-KE-bpKQ" \
@@ -142,6 +150,18 @@ jobs:
             cat /tmp/stremio-launch.txt
             grep -Eq 'Status: ok' /tmp/stremio-launch.txt
             grep -Fq 'tv.stremio.smarttube' /tmp/stremio-launch.txt
+
+            echo "Checking that the bridge foregrounds the installed SmartTube Beta app"
+            for attempt in 1 2 3 4 5 6 7 8 9 10; do
+              adb shell dumpsys activity activities | \
+                grep -E 'mResumedActivity|topResumedActivity' > /tmp/resumed-activity.txt || true
+              if grep -Fq 'org.smarttube.beta' /tmp/resumed-activity.txt; then
+                break
+              fi
+              sleep 2
+            done
+            cat /tmp/resumed-activity.txt
+            grep -Fq 'org.smarttube.beta' /tmp/resumed-activity.txt
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v7

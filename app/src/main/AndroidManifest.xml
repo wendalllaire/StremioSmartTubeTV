@@ -41,10 +41,9 @@
             </intent-filter>
 
             <!--
-                Stremio Android creates an intent:// link from the selected stream URL
-                with type=video/any and scheme=https. Register for any HTTPS video URL,
-                not only youtube.com, because stream hosts vary by provider. MainActivity
-                still accepts and forwards only URLs validated by UriRouter.
+                Stremio Android sends external streams as ACTION_VIEW + video/any.
+                SmartTube only understands YouTube pages, so constrain this filter
+                to public YouTube hosts instead of claiming arbitrary CDN video URLs.
             -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
@@ -52,6 +51,23 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data
                     android:scheme="https"
+                    android:host="youtube.com"
+                    android:mimeType="video/*" />
+                <data
+                    android:scheme="https"
+                    android:host="www.youtube.com"
+                    android:mimeType="video/*" />
+                <data
+                    android:scheme="https"
+                    android:host="m.youtube.com"
+                    android:mimeType="video/*" />
+                <data
+                    android:scheme="https"
+                    android:host="youtu.be"
+                    android:mimeType="video/*" />
+                <data
+                    android:scheme="https"
+                    android:host="www.youtu.be"
                     android:mimeType="video/*" />
             </intent-filter>
 
